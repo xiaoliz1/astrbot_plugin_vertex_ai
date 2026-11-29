@@ -341,7 +341,7 @@ if _ASTRBOT_AVAILABLE:
             "provider_type": "chat_completion",
             "enable": False,
             "key": ["vertex-ai-plugin-managed"],
-            "model": "gemini-2.5-flash",
+            "model": "gemini-3.8-flash",
             "reasoning": True,
             "max_context_tokens": 1048576,
             "modalities": ["text", "image", "audio", "tool_use"],

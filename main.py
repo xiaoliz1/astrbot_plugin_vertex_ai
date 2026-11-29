@@ -38,7 +38,7 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     "location": "global",
     "service_account_json_path": "",
     "service_account_json_inline": "",
-    "default_model": "gemini-2.5-flash",
+    "default_model": "gemini-3.8-flash",
     "thinking_mode": "auto",
     "thinking_budget": -1,
     "enable_google_search": False,
