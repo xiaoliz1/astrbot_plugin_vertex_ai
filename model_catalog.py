@@ -139,7 +139,7 @@ def build_thinking_config(
 
     if model_info.supports_thinking_level:
         level_map = {
-            "off": "MINIMAL",
+            "off": "LOW",
             "low": "LOW",
             "medium": "MEDIUM",
             "high": "HIGH",

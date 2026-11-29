@@ -130,8 +130,8 @@ class VertexAIService:
             model_info=model_info,
             system_instruction="",
             contents=[{"role": "user", "parts": [{"text": "Reply with OK."}]}],
-            thinking_mode="off",
-            request_options={"max_output_tokens": 16, "temperature": 0.0},
+            thinking_mode="auto",
+            request_options={"max_output_tokens": 64, "temperature": 0.0},
         )
         started = time.monotonic()
         reply_text = ""
