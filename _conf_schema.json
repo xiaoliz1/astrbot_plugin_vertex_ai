@@ -1,0 +1,110 @@
+{
+  "auth_mode": {
+    "type": "string",
+    "options": ["express_api_key", "service_account", "adc"],
+    "description": "Vertex AI 鉴权方式：express_api_key（Vertex AI API Key / Express Mode，最简单）；service_account（GCP 服务账号 JSON 密钥）；adc（环境变量 GOOGLE_APPLICATION_CREDENTIALS 或 gcloud ADC）。",
+    "default": "express_api_key"
+  },
+  "api_key": {
+    "type": "string",
+    "description": "Vertex AI API Key（当 auth_mode 为 express_api_key 时必填；注意不是 Google AI Studio 的 Key）。",
+    "default": ""
+  },
+  "project_id": {
+    "type": "string",
+    "description": "Google Cloud Project ID（当 auth_mode 为 service_account 或 adc 时必填；如果服务账号 JSON 中包含 project_id 可自动读取）。",
+    "default": ""
+  },
+  "location": {
+    "type": "string",
+    "description": "Vertex AI 区域，例如 global（推荐，支持最新模型）、us-central1、asia-northeast1。",
+    "default": "global"
+  },
+  "service_account_json_path": {
+    "type": "string",
+    "description": "服务账号 JSON 密钥文件的绝对路径（当 auth_mode 为 service_account 时使用，优先级低于内联 JSON）。",
+    "default": ""
+  },
+  "service_account_json_inline": {
+    "type": "string",
+    "description": "直接粘贴服务账号 JSON 密钥内容（可选；适合 Docker 无法挂载文件时使用，不会写入普通日志）。",
+    "default": ""
+  },
+  "default_model": {
+    "type": "string",
+    "description": "默认 Vertex AI Gemini 模型 ID，例如 gemini-2.5-flash、gemini-2.5-pro、gemini-3-flash-preview。",
+    "default": "gemini-2.5-flash"
+  },
+  "thinking_mode": {
+    "type": "string",
+    "options": ["auto", "off", "low", "medium", "high"],
+    "description": "思考模式强度：auto 由模型自动决定，off 关闭思考，low/medium/high 控制思考深度。",
+    "default": "auto"
+  },
+  "thinking_budget": {
+    "type": "int",
+    "description": "自定义思考 Token 预算（仅部分支持 thinkingBudget 的模型生效；-1 表示使用 thinking_mode 映射，0 表示关闭）。",
+    "minimum": -1,
+    "maximum": 65536,
+    "default": -1
+  },
+  "enable_google_search": {
+    "type": "bool",
+    "description": "启用 Vertex AI 原生 Google Search 联网搜索 Grounding（注意：部分模型无法同时开启 Google Search 与自定义函数工具，插件会在有函数工具时自动跳过以免报错）。",
+    "default": false
+  },
+  "safety_threshold": {
+    "type": "string",
+    "options": ["DEFAULT", "OFF", "BLOCK_NONE", "BLOCK_ONLY_HIGH", "BLOCK_MEDIUM_AND_ABOVE"],
+    "description": "Vertex AI 内容安全过滤阈值：DEFAULT 使用服务端默认，OFF / BLOCK_NONE 降低误拦截。",
+    "default": "DEFAULT"
+  },
+  "proxy": {
+    "type": "string",
+    "description": "显式 HTTP/HTTPS 代理地址，例如 http://127.0.0.1:7890。Docker 中请填写容器可访问地址，不要包含用户名和密码。",
+    "default": ""
+  },
+  "use_system_proxy": {
+    "type": "bool",
+    "description": "继承 AstrBot 进程的 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 环境变量；显式 proxy 配置优先。",
+    "default": true
+  },
+  "streaming": {
+    "type": "bool",
+    "description": "在 AstrBot 支持时启用流式输出（SSE）。",
+    "default": true
+  },
+  "max_concurrent_requests": {
+    "type": "int",
+    "description": "全局同时运行的 Vertex AI 请求最大并发数。",
+    "minimum": 1,
+    "maximum": 64,
+    "default": 4
+  },
+  "request_timeout": {
+    "type": "int",
+    "description": "单次请求超时时间（秒）。",
+    "minimum": 10,
+    "maximum": 1800,
+    "default": 180
+  },
+  "max_retries": {
+    "type": "int",
+    "description": "遇到 429 / 5xx 临时错误时的最大自动重试次数。",
+    "minimum": 0,
+    "maximum": 5,
+    "default": 2
+  },
+  "usage_timezone": {
+    "type": "string",
+    "description": "本地 Usage 统计自然日使用的 IANA 时区，例如 Asia/Shanghai。",
+    "default": "Asia/Shanghai"
+  },
+  "usage_retention_days": {
+    "type": "int",
+    "description": "本地 Usage 记录保留天数；0 表示永久保留。",
+    "minimum": 0,
+    "maximum": 3650,
+    "default": 365
+  }
+}

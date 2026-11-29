@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertex AI 设置</title>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<style>
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b0f17;--surface:#141b26;--surface-soft:#1a2231;
+  --text:#e6edf3;--heading:#f0f6fc;--muted:#9aa7b8;
+  --accent:#60a5fa;--success:#34d399;--danger:#f87171;
+  --border:rgba(226,232,240,.12);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f7fa;--surface:#ffffff;--surface-soft:#f8fafc;
+  --text:#0f172a;--heading:#08111f;--muted:#475569;
+  --accent:#2563eb;--success:#16a34a;--danger:#dc2626;
+  --border:rgba(15,23,42,.1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.appbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:16px;padding:0 20px;height:56px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:700;font-size:16px;color:var(--heading)}
+.brand span{color:var(--accent)}
+.appbar nav{display:flex;gap:8px}
+.appbar nav a{padding:6px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:13px;font-weight:600}
+.appbar nav a.active,.appbar nav a:hover{color:var(--heading);background:var(--surface-soft)}
+.spacer{flex:1}
+main{max-width:860px;margin:0 auto;padding:24px 20px 60px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card h2{margin:0 0 14px;font-size:17px;color:var(--heading)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:13px;font-weight:600;color:var(--heading)}
+.field small{font-size:12px;color:var(--muted)}
+input,select,textarea{padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:13.5px}
+textarea{min-height:90px;font-family:monospace}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.check{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px}
+.btn{height:38px;padding:0 18px;border-radius:8px;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.msg{padding:10px 14px;border-radius:10px;font-size:13px;background:var(--surface-soft);display:none}
+.msg.show{display:block}
+.msg.ok{border-left:3px solid var(--success)}
+.msg.err{border-left:3px solid var(--danger)}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="brand">AstrBot <span>Vertex AI</span></div>
+  <nav>
+    <a href="/#/plugin-page/astrbot_plugin_vertex_ai/overview" target="_top">概览</a>
+    <a class="active" href="/#/plugin-page/astrbot_plugin_vertex_ai/settings" target="_top">设置</a>
+  </nav>
+  <div class="spacer"></div>
+</header>
+
+<main>
+  <div id="msg" class="msg"></div>
+
+  <section class="card">
+    <h2>鉴权与项目配置</h2>
+    <div class="field">
+      <label for="auth_mode">鉴权模式</label>
+      <select id="auth_mode">
+        <option value="express_api_key">express_api_key（Vertex AI API Key / Express Mode）</option>
+        <option value="service_account">service_account（GCP 服务账号 JSON）</option>
+        <option value="adc">adc（环境变量 / gcloud ADC）</option>
+      </select>
+    </div>
+
+    <div class="field" id="grp_api_key">
+      <label for="api_key">Vertex AI API Key</label>
+      <input id="api_key" type="password" placeholder="留空表示保持已保存的 Key 不变">
+      <small id="apiKeyHint">请使用 Google Cloud Vertex AI API Key（非 AI Studio Key）。</small>
+    </div>
+
+    <div class="row" id="grp_gcp">
+      <div class="field">
+        <label for="project_id">GCP Project ID</label>
+        <input id="project_id" type="text" placeholder="my-gcp-project-id">
+      </div>
+      <div class="field">
+        <label for="location">Vertex AI Location</label>
+        <input id="location" type="text" placeholder="global / us-central1 / asia-northeast1">
+      </div>
+    </div>
+
+    <div id="grp_sa">
+      <div class="field">
+        <label for="service_account_json_path">Service Account JSON 文件路径</label>
+        <input id="service_account_json_path" type="text" placeholder="/AstrBot/data/vertex-sa.json">
+      </div>
+      <div class="field">
+        <label for="service_account_json_inline">内联 Service Account JSON（可选，优先于文件路径）</label>
+        <textarea id="service_account_json_inline" placeholder="留空表示保持不变"></textarea>
+        <small id="saInlineHint"></small>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>模型与推理参数</h2>
+    <div class="row">
+      <div class="field">
+        <label for="default_model">默认模型</label>
+        <input id="default_model" type="text" list="modelSuggestions" placeholder="gemini-2.5-flash">
+        <datalist id="modelSuggestions">
+          <option value="gemini-2.5-flash">
+          <option value="gemini-2.5-pro">
+          <option value="gemini-2.5-flash-lite">
+          <option value="gemini-3-flash-preview">
+          <option value="gemini-3-pro-preview">
+          <option value="gemini-2.0-flash">
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="thinking_mode">思考模式</label>
+        <select id="thinking_mode">
+          <option value="auto">auto</option>
+          <option value="off">off</option>
+          <option value="low">low</option>
+          <option value="medium">medium</option>
+          <option value="high">high</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="thinking_budget">思考 Token 预算（-1 使用模式默认）</label>
+        <input id="thinking_budget" type="number" min="-1" max="65536">
+      </div>
+      <div class="field">
+        <label for="safety_threshold">安全过滤阈值</label>
+        <select id="safety_threshold">
+          <option value="DEFAULT">DEFAULT</option>
+          <option value="OFF">OFF</option>
+          <option value="BLOCK_NONE">BLOCK_NONE</option>
+          <option value="BLOCK_ONLY_HIGH">BLOCK_ONLY_HIGH</option>
+          <option value="BLOCK_MEDIUM_AND_ABOVE">BLOCK_MEDIUM_AND_ABOVE</option>
+        </select>
+      </div>
+    </div>
+    <label class="check"><input id="streaming" type="checkbox"> 启用流式输出（SSE）</label>
+    <label class="check"><input id="enable_google_search" type="checkbox"> 启用 Vertex AI 原生 Google Search Grounding（无函数工具时生效）</label>
+  </section>
+
+  <section class="card">
+    <h2>网络代理与并发</h2>
+    <div class="row">
+      <div class="field">
+        <label for="proxy">显式 HTTP/HTTPS 代理</label>
+        <input id="proxy" type="text" placeholder="http://127.0.0.1:7890">
+      </div>
+      <div class="field">
+        <label for="max_concurrent_requests">最大并发数</label>
+        <input id="max_concurrent_requests" type="number" min="1" max="64">
+      </div>
+      <div class="field">
+        <label for="request_timeout">请求超时（秒）</label>
+        <input id="request_timeout" type="number" min="10" max="1800">
+      </div>
+      <div class="field">
+        <label for="max_retries">最大重试次数</label>
+        <input id="max_retries" type="number" min="0" max="5">
+      </div>
+    </div>
+    <label class="check"><input id="use_system_proxy" type="checkbox"> 继承系统环境变量代理（HTTP_PROXY / HTTPS_PROXY / ALL_PROXY）</label>
+  </section>
+
+  <div style="display:flex;gap:10px">
+    <button class="btn primary" id="saveBtn">保存设置</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const page = window.AstrBotPluginPage;
+  const API = "/astrbot_plugin_vertex_ai";
+
+  function showMsg(text, kind) {
+    const el = $("msg");
+    el.textContent = text;
+    el.className = "msg show " + (kind || "");
+  }
+
+  function updateVisibility() {
+    const mode = $("auth_mode").value;
+    $("grp_api_key").style.display = mode === "express_api_key" ? "flex" : "none";
+    $("grp_gcp").style.display = mode === "express_api_key" ? "none" : "grid";
+    $("grp_sa").style.display = mode === "service_account" ? "block" : "none";
+  }
+  $("auth_mode").addEventListener("change", updateVisibility);
+
+  async function loadConfig() {
+    if (!page) {
+      showMsg("当前在 AstrBot 宿主外预览，未加载插件桥接 SDK。", "err");
+      updateVisibility();
+      return;
+    }
+    try {
+      const res = await page.apiGet(`${API}/config`);
+      const cfg = (res.data && res.data.config) || {};
+      for (const id of [
+        "auth_mode", "project_id", "location", "service_account_json_path",
+        "default_model", "thinking_mode", "thinking_budget", "safety_threshold",
+        "proxy", "max_concurrent_requests", "request_timeout", "max_retries"
+      ]) {
+        if (cfg[id] !== undefined) $(id).value = cfg[id];
+      }
+      $("streaming").checked = Boolean(cfg.streaming);
+      $("enable_google_search").checked = Boolean(cfg.enable_google_search);
+      $("use_system_proxy").checked = Boolean(cfg.use_system_proxy);
+      $("apiKeyHint").textContent = cfg.hasApiKey
+        ? "已保存 Vertex AI API Key（留空保存将保持不变）。"
+        : "尚未配置 API Key。请使用 Vertex AI API Key（非 AI Studio Key）。";
+      $("saInlineHint").textContent = cfg.hasServiceAccountInline
+        ? "已保存内联 Service Account JSON（留空保存将保持不变）。"
+        : "";
+      updateVisibility();
+    } catch (err) {
+      showMsg("读取设置失败：" + (err && err.message ? err.message : String(err)), "err");
+    }
+  }
+
+  $("saveBtn").addEventListener("click", async () => {
+    if (!page) return;
+    const payload = {
+      auth_mode: $("auth_mode").value,
+      api_key: $("api_key").value,
+      project_id: $("project_id").value,
+      location: $("location").value,
+      service_account_json_path: $("service_account_json_path").value,
+      service_account_json_inline: $("service_account_json_inline").value,
+      default_model: $("default_model").value,
+      thinking_mode: $("thinking_mode").value,
+      thinking_budget: parseInt($("thinking_budget").value || "-1", 10),
+      safety_threshold: $("safety_threshold").value,
+      streaming: $("streaming").checked,
+      enable_google_search: $("enable_google_search").checked,
+      proxy: $("proxy").value,
+      use_system_proxy: $("use_system_proxy").checked,
+      max_concurrent_requests: parseInt($("max_concurrent_requests").value || "4", 10),
+      request_timeout: parseInt($("request_timeout").value || "180", 10),
+      max_retries: parseInt($("max_retries").value || "2", 10),
+    };
+    try {
+      const res = await page.apiPost(`${API}/config`, { config: payload });
+      if (res.status === "ok") {
+        $("api_key").value = "";
+        $("service_account_json_inline").value = "";
+        showMsg("设置已保存并立即生效！", "ok");
+        await loadConfig();
+      } else {
+        showMsg("保存失败：" + (res.message || "未知错误"), "err");
+      }
+    } catch (err) {
+      showMsg("保存失败：" + (err && err.message ? err.message : String(err)), "err");
+    }
+  });
+
+  loadConfig();
+})();
+</script>
+</body>
+</html>

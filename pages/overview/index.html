@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertex AI 概览</title>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<style>
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b0f17;--surface:#141b26;--surface-soft:#1a2231;
+  --text:#e6edf3;--heading:#f0f6fc;--muted:#9aa7b8;
+  --accent:#60a5fa;--success:#34d399;--warning:#fbbf24;--danger:#f87171;
+  --border:rgba(226,232,240,.12);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f7fa;--surface:#ffffff;--surface-soft:#f8fafc;
+  --text:#0f172a;--heading:#08111f;--muted:#475569;
+  --accent:#2563eb;--success:#16a34a;--warning:#d97706;--danger:#dc2626;
+  --border:rgba(15,23,42,.1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.appbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:16px;padding:0 20px;height:56px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:700;font-size:16px;color:var(--heading)}
+.brand span{color:var(--accent)}
+.appbar nav{display:flex;gap:8px}
+.appbar nav a{padding:6px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:13px;font-weight:600}
+.appbar nav a.active,.appbar nav a:hover{color:var(--heading);background:var(--surface-soft)}
+.spacer{flex:1}
+.btn{height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:980px;margin:0 auto;padding:24px 20px 60px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.card-head h2{margin:0;font-size:17px;color:var(--heading)}
+.muted{color:var(--muted);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.kv:last-child{border-bottom:none}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface-soft)}
+.badge.ok{color:var(--success)}
+.badge.warn{color:var(--warning)}
+.msg{padding:10px 14px;border-radius:10px;font-size:13px;background:var(--surface-soft);display:none}
+.msg.show{display:block}
+.msg.ok{border-left:3px solid var(--success)}
+.msg.err{border-left:3px solid var(--danger)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="brand">AstrBot <span>Vertex AI</span></div>
+  <nav>
+    <a class="active" href="/#/plugin-page/astrbot_plugin_vertex_ai/overview" target="_top">概览</a>
+    <a href="/#/plugin-page/astrbot_plugin_vertex_ai/settings" target="_top">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn" id="themeBtn">切换主题</button>
+</header>
+
+<main>
+  <div id="bannerMsg" class="msg"></div>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>连接状态</h2>
+        <div class="muted" id="authDetail">正在读取 Vertex AI 状态...</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge" id="authBadge">检测中</span>
+        <button class="btn primary" id="testBtn">测试连接</button>
+        <button class="btn" id="refreshBtn">刷新</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="kv"><span class="muted">鉴权模式</span><strong id="authMode">—</strong></div>
+        <div class="kv"><span class="muted">Project ID</span><strong id="projectId">—</strong></div>
+        <div class="kv"><span class="muted">Location</span><strong id="location">—</strong></div>
+      </div>
+      <div>
+        <div class="kv"><span class="muted">默认模型</span><strong id="defaultModel">—</strong></div>
+        <div class="kv"><span class="muted">思考模式</span><strong id="thinkingMode">—</strong></div>
+        <div class="kv"><span class="muted">Google Search</span><strong id="googleSearch">—</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head"><h2>今日用量</h2><span class="muted" id="usageDate">—</span></div>
+      <div class="kv"><span class="muted">请求数</span><strong id="todayReqs">0</strong></div>
+      <div class="kv"><span class="muted">输入 Token</span><strong id="todayIn">0</strong></div>
+      <div class="kv"><span class="muted">缓存命中</span><strong id="todayCached">0</strong></div>
+      <div class="kv"><span class="muted">输出 Token（含思考）</span><strong id="todayOut">0</strong></div>
+      <div class="kv"><span class="muted">总 Token</span><strong id="todayTotal">0</strong></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>近 30 天用量</h2><span class="muted">本地 SQLite 统计</span></div>
+      <div class="kv"><span class="muted">请求数</span><strong id="winReqs">0</strong></div>
+      <div class="kv"><span class="muted">输入 Token</span><strong id="winIn">0</strong></div>
+      <div class="kv"><span class="muted">缓存命中率</span><strong id="winCacheRatio">0%</strong></div>
+      <div class="kv"><span class="muted">输出 Token（含思考）</span><strong id="winOut">0</strong></div>
+      <div class="kv"><span class="muted">平均延迟</span><strong id="winLatency">0 ms</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>最近请求记录</h2>
+      <span class="muted">仅保留脱敏后的数值统计，不记录对话内容</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>日期</th><th>模型</th><th>状态</th><th>输入</th><th>缓存</th><th>输出</th><th>总计</th><th>延迟</th></tr>
+        </thead>
+        <tbody id="turnsBody">
+          <tr><td colspan="8" class="muted">暂无请求记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const page = window.AstrBotPluginPage;
+  const API = "/astrbot_plugin_vertex_ai";
+
+  function showMsg(text, kind) {
+    const el = $("bannerMsg");
+    el.textContent = text;
+    el.className = "msg show " + (kind || "");
+  }
+
+  function fmtNum(v) { return (v === null || v === undefined) ? "—" : Number(v).toLocaleString(); }
+
+  $("themeBtn").addEventListener("click", () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  });
+
+  async function loadAll() {
+    if (!page) {
+      showMsg("当前在 AstrBot 宿主外预览，未加载插件桥接 SDK。", "err");
+      return;
+    }
+    try {
+      const [statusRes, usageRes, turnsRes] = await Promise.all([
+        page.apiGet(`${API}/status`),
+        page.apiGet(`${API}/usage/summary`, { days: 30 }),
+        page.apiGet(`${API}/usage/turns`, { limit: 15 }),
+      ]);
+      const st = statusRes.data || {};
+      const auth = st.auth || {};
+      $("authDetail").textContent = auth.detail || "";
+      $("authMode").textContent = auth.authMode || "—";
+      $("projectId").textContent = auth.projectId || "—";
+      $("location").textContent = auth.location || "—";
+      $("defaultModel").textContent = st.defaultModel || "—";
+      $("thinkingMode").textContent = st.thinkingMode || "auto";
+      $("googleSearch").textContent = st.enableGoogleSearch ? "已开启" : "关闭";
+
+      const badge = $("authBadge");
+      badge.textContent = auth.configured ? "凭据已配置" : "未配置凭据";
+      badge.className = "badge " + (auth.configured ? "ok" : "warn");
+
+      const u = usageRes.data || {};
+      const today = u.today || {};
+      const win = u.window || {};
+      $("usageDate").textContent = u.endDate || "—";
+      $("todayReqs").textContent = fmtNum(today.requests);
+      $("todayIn").textContent = fmtNum(today.input_tokens);
+      $("todayCached").textContent = fmtNum(today.cached_input_tokens);
+      $("todayOut").textContent = fmtNum(today.output_tokens);
+      $("todayTotal").textContent = fmtNum(today.total_tokens);
+
+      $("winReqs").textContent = fmtNum(win.requests);
+      $("winIn").textContent = fmtNum(win.input_tokens);
+      $("winCacheRatio").textContent = ((win.cache_ratio || 0) * 100).toFixed(1) + "%";
+      $("winOut").textContent = fmtNum(win.output_tokens);
+      $("winLatency").textContent = fmtNum(win.avg_latency_ms) + " ms";
+
+      const turns = (turnsRes.data && turnsRes.data.turns) || [];
+      const tbody = $("turnsBody");
+      if (!turns.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="muted">暂无请求记录</td></tr>';
+      } else {
+        tbody.innerHTML = turns.map(t => `
+          <tr>
+            <td>${t.day || "—"}</td>
+            <td>${t.model || "—"}</td>
+            <td>${t.status === "ok" ? "成功" : "失败"}</td>
+            <td>${fmtNum(t.input_tokens)}</td>
+            <td>${fmtNum(t.cached_input_tokens)}</td>
+            <td>${fmtNum(t.output_tokens)}</td>
+            <td>${fmtNum(t.total_tokens)}</td>
+            <td>${fmtNum(t.latency_ms)} ms</td>
+          </tr>`).join("");
+      }
+    } catch (err) {
+      showMsg("加载失败：" + (err && err.message ? err.message : String(err)), "err");
+    }
+  }
+
+  $("refreshBtn").addEventListener("click", loadAll);
+  $("testBtn").addEventListener("click", async () => {
+    if (!page) return;
+    $("testBtn").disabled = true;
+    showMsg("正在向 Vertex AI 发送测试请求...", "");
+    try {
+      const res = await page.apiPost(`${API}/test`, {});
+      if (res.status === "ok") {
+        const d = res.data || {};
+        showMsg(`连接成功！模型：${d.model}，延迟：${d.latencyMs} ms，回复：${d.reply}`, "ok");
+      } else {
+        showMsg("测试失败：" + (res.message || "未知错误"), "err");
+      }
+    } catch (err) {
+      showMsg("测试失败：" + (err && err.message ? err.message : String(err)), "err");
+    } finally {
+      $("testBtn").disabled = false;
+    }
+  });
+
+  loadAll();
+})();
+</script>
+</body>
+</html>

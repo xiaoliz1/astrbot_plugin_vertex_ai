@@ -1,0 +1,8 @@
+name: astrbot_plugin_vertex_ai
+display_name: Google Vertex AI
+desc: 通过 Google Cloud Vertex AI（支持 Express Mode API Key、Service Account JSON 与 ADC）在 AstrBot 中原生调用 Gemini 模型。
+description: 通过 Google Cloud Vertex AI（支持 Express Mode API Key、Service Account JSON 与 ADC）在 AstrBot 中原生调用 Gemini 模型，支持流式输出、工具调用、多模态输入、思考模式与本地 Usage 统计。
+author: xiaoliz1
+version: 1.0.0
+repo: https://github.com/xiaoliz1/astrbot_plugin_vertex_ai
+astrbot_version: ">=4.13.0"
