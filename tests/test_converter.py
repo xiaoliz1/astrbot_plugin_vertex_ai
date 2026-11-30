@@ -150,6 +150,40 @@ class TestConverter(unittest.TestCase):
                 png_bytes,
             )
 
+    def test_trailing_and_leading_model_turns_are_normalized(self) -> None:
+        _, contents = build_vertex_contents(
+            contexts=[
+                {"role": "assistant", "content": "orphan leading reply"},
+                {"role": "user", "content": "hi"},
+                {"role": "assistant", "content": "trailing reply"},
+            ],
+            prompt="",
+        )
+        self.assertEqual(contents[0]["role"], "user")
+        self.assertEqual(contents[-1]["role"], "user")
+
+    def test_trailing_orphan_function_call_model_turn_is_dropped(self) -> None:
+        _, contents = build_vertex_contents(
+            contexts=[
+                {"role": "user", "content": "search google"},
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_orphan",
+                            "type": "function",
+                            "function": {"name": "web_search", "arguments": "{}"},
+                        }
+                    ],
+                },
+            ],
+            prompt="",
+        )
+        self.assertEqual(len(contents), 1)
+        self.assertEqual(contents[-1]["role"], "user")
+        self.assertEqual(contents[-1]["parts"][0]["text"], "search google")
+
 
 if __name__ == "__main__":
     unittest.main()

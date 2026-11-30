@@ -423,7 +423,7 @@ def build_vertex_contents(
                 raw_contents.append({"role": "model", "parts": parts})
             continue
 
-        if role == "tool":
+        if role in {"tool", "function"}:
             call_id = str(msg.get("tool_call_id") or "")
             fn_name = str(msg.get("name") or call_id_to_name.get(call_id) or "tool")
             response_obj = _parse_tool_response_value(msg.get("content"))
@@ -491,6 +491,27 @@ def build_vertex_contents(
             )
 
     contents = _merge_consecutive_roles(_deduplicate_media(raw_contents))
+
+    # Vertex AI requires the conversation to start with a user turn.
+    if contents and contents[0]["role"] == "model":
+        contents.insert(0, {"role": "user", "parts": [{"text": "(上下文继续)"}]})
+
+    # Vertex AI strictly rejects requests ending with a model turn (HTTP 400).
+    # If an orphan assistant/model turn is at the tail (e.g. empty prompt,
+    # unfulfilled functionCall, or continuation call), sanitize it so the
+    # request always terminates on a valid user turn.
+    if contents and contents[-1]["role"] == "model":
+        tail_parts = [
+            part for part in contents[-1].get("parts", []) if "functionCall" not in part
+        ]
+        if tail_parts:
+            contents[-1]["parts"] = tail_parts
+            contents.append({"role": "user", "parts": [{"text": "请继续。"}]})
+        else:
+            contents.pop()
+            if contents and contents[-1]["role"] == "model":
+                contents.append({"role": "user", "parts": [{"text": "请继续。"}]})
+
     if not contents:
         contents = [{"role": "user", "parts": [{"text": "Hello"}]}]
 
