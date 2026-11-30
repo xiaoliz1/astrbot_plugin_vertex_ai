@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 import uuid
 from collections.abc import AsyncGenerator
 from typing import Any
@@ -59,6 +60,7 @@ except ImportError:  # pragma: no cover
 
 
 _SERVICE: VertexAIService | None = None
+_GLOBAL_SERVICE_ATTR = "_astrbot_plugin_vertex_ai_service"
 _PROVIDER_TYPE_NAME = "vertex_ai"
 _SUPPORTED_MODALITIES = ("text", "image", "audio", "tool_use")
 _SUPPORTED_REQUEST_OPTIONS = {
@@ -74,12 +76,21 @@ _SUPPORTED_REQUEST_OPTIONS = {
 def bind_service(service: VertexAIService) -> None:
     global _SERVICE
     _SERVICE = service
+    setattr(sys, _GLOBAL_SERVICE_ATTR, service)
 
 
 def unbind_service(service: VertexAIService) -> None:
     global _SERVICE
     if _SERVICE is service:
         _SERVICE = None
+    if getattr(sys, _GLOBAL_SERVICE_ATTR, None) is service:
+        setattr(sys, _GLOBAL_SERVICE_ATTR, None)
+
+
+def get_active_service() -> VertexAIService | None:
+    """Resolve the active service even if AstrBot hot-reloaded the plugin module."""
+
+    return _SERVICE or getattr(sys, _GLOBAL_SERVICE_ATTR, None)
 
 
 def unregister_provider_adapter(expected_cls: type | None = None) -> None:
@@ -361,9 +372,10 @@ if _ASTRBOT_AVAILABLE:
 
         @staticmethod
         def _service() -> VertexAIService:
-            if _SERVICE is None:
+            svc = get_active_service()
+            if svc is None:
                 raise RuntimeError("Vertex AI 插件尚未完成初始化")
-            return _SERVICE
+            return svc
 
         def get_current_key(self) -> str:
             return "vertex-ai-plugin-managed"
