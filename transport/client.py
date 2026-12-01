@@ -8,6 +8,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from typing import Any
 
+from .. import __version__
 from ..vertex_errors import VertexAuthError, VertexTransportError, safe_error
 from .auth import VertexAuthenticator
 from .converter import encode_thought_signatures
@@ -198,6 +199,30 @@ class VertexTransportClient:
         retries = self.max_retries if max_retries is None else max(0, int(max_retries))
         attempt = 0
 
+        # Final wire-level invariant: Vertex AI strictly forbids contents starting
+        # or ending with a model turn.
+        contents = payload.get("contents")
+        if isinstance(contents, list):
+            if contents and isinstance(contents[0], dict) and contents[0].get("role") == "model":
+                contents.insert(0, {"role": "user", "parts": [{"text": "(上下文继续)"}]})
+            while contents and isinstance(contents[-1], dict) and contents[-1].get("role") == "model":
+                tail_parts = [
+                    p for p in contents[-1].get("parts", []) if isinstance(p, dict) and "functionCall" not in p
+                ]
+                if tail_parts:
+                    contents[-1]["parts"] = tail_parts
+                    contents.append({"role": "user", "parts": [{"text": "请继续。"}]})
+                    break
+                contents.pop()
+            if not contents:
+                contents.append({"role": "user", "parts": [{"text": "Hello"}]})
+
+        roles_summary = ",".join(
+            str(item.get("role", "?"))
+            for item in (payload.get("contents") or [])[-6:]
+            if isinstance(item, dict)
+        )
+
         while True:
             if self._is_aborted(abort_signal):
                 raise asyncio.CancelledError("Vertex AI request aborted")
@@ -214,6 +239,8 @@ class VertexTransportClient:
                         if resp.status_code >= 400:
                             body = (await resp.aread()).decode("utf-8", errors="replace")
                             msg, err_status = _extract_error_message(resp.status_code, body)
+                            if resp.status_code == 400:
+                                msg = f"{msg} [v{__version__} roles={roles_summary}]"
                             if resp.status_code in {401, 403}:
                                 raise VertexAuthError(msg)
                             raise VertexTransportError(
@@ -253,6 +280,8 @@ class VertexTransportClient:
                     resp = await client.post(url, headers=headers, json=payload)
                     if resp.status_code >= 400:
                         msg, err_status = _extract_error_message(resp.status_code, resp.text)
+                        if resp.status_code == 400:
+                            msg = f"{msg} [v{__version__} roles={roles_summary}]"
                         if resp.status_code in {401, 403}:
                             raise VertexAuthError(msg)
                         raise VertexTransportError(

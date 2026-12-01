@@ -1,3 +1,3 @@
 """AstrBot Vertex AI Provider Plugin."""
 
-__version__ = "1.0.0"
+__version__ = "1.0.5"

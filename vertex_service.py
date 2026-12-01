@@ -8,6 +8,7 @@ from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .model_catalog import ModelCatalog, VertexModelInfo, normalize_model_id
 from .transport.auth import VertexAuthConfig, VertexAuthenticator
 from .transport.client import VertexTransportClient
@@ -109,6 +110,7 @@ class VertexAIService:
         auth_summary = self.authenticator.status_summary()
         today_summary = await self.usage.summary(1)
         return {
+            "pluginVersion": __version__,
             "auth": auth_summary,
             "defaultModel": self.default_model,
             "thinkingMode": str(self.config.get("thinking_mode", "auto") or "auto"),
